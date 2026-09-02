@@ -1,0 +1,38 @@
+1. Create a local folder
+2. Open that folder in VSC and create a terminal
+3. nvm -v
+4. nvm install v18.16.1
+5. nvm use v18.16.1
+6. npm i clear-npx-cache
+7. npx clear-npx-cache  
+8. npx -p https://cdn.elluciancloud.com/assets/SDK/latest/ellucian-create-experience-extension-latest.tgz create-experience-extension your_extension_name
+npx -p https://cdn.elluciancloud.com/assets/SDK/latest/ellucian-create-experience-extension-latest.tgz create-experience-extension ss_05162024
+npx -p https://cdn.elluciancloud.com/assets/SDK/latest/ellucian-create-experience-extension-latest.tgz create-experience-extension officeLocExtension
+
+9. Y
+10. cd ./your_extension_name/
+11. npm install
+12. Duplicate sample.env and rename to .env
+13. Add the upload token to .env
+14. npm run deploy-dev
+14 update -- npm run deploy-dev --env forceUpload
+15. npm run start
+16. Browser: enableLiveReload()
+XX upload new created or updated codes. 
+npm run deploy-dev --env forceUpload
+5ea6fe5c-2f10-478c-923d-a4ca9554cd1e
+npm cache clean --force
+
+08/25/2026 flow 
+
+extension.js 
+    = map
+
+router.jsx
+   = traffic controller
+
+ExtensionEmployeeCard.jsx
+   = starts the trip
+
+EmployeeDetailsPage.jsx
+   = destination

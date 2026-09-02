@@ -1,0 +1,198 @@
+{
+  "name": "ss-dc-bccc-search-employee",
+  "parameters": [
+    {
+      "name": "ethosApiKey",
+      "type": "string",
+      "sensitive": true
+    },
+    {
+      "name": "lastName",
+      "type": "string"
+    },
+    {
+      "name": "firstName",
+      "type": "string"
+    },
+    {
+      "name": "bannerId",
+      "type": "string"
+    }
+  ],
+  "apiDefinition": {
+    "authType": "userToken",
+    "httpVerb": "GET"
+  },
+  "pipeline": [
+    "Setup flags",
+    "GET with lastName and firstName",
+    "GET with First name",
+    "GET with last name",
+    "GET person with bannerId",
+    "home  and busn addresses",
+    "get emergency contacts",
+    "Emegency Contact Transform",
+    "get home addressId",
+    "Home Address Transform",
+    "get busnId",
+    "Business Address Transform",
+    "Final"
+  ],
+  "segments": {
+    "Setup flags": {
+      "class": "JavaScriptTransform",
+      "config": {
+        "pushUndefined": true,
+        "stopOnError": false,
+        "draft": false,
+        "code": "\r\nfunction transform (message, context) {\r\n\r\n  const bannerId = context.bannerId || context.payload?.bannerId;\r\n  const firstName = context.firstName || context.payload?.firstName;\r\n  const lastName = context.lastName || context.payload?.lastName;\r\n  \r\n  \r\n  \r\n  if (bannerId) {\r\n    context.set(\"bannerId\", bannerId);\r\n    context.set(\"searchById\", true);\r\n  } else if (firstName && lastName) {\r\n    context.set(\"firstName\", firstName);\r\n    context.set(\"lastName\", lastName);\r\n    context.set(\"searchByName\", true);\r\n  } else if (firstName) {\r\n    context.set(\"firstName\", firstName);\r\n    context.set(\"searchByFirstName\", true);\r\n  } else if (lastName) {\r\n    context.set(\"lastName\", lastName);\r\n    context.set(\"searchByLastName\", true);\r\n  }\r\n\r\n  return message; \r\n}\r\n\r\n"
+      }
+    },
+    "GET with lastName and firstName": {
+      "class": "ethosProxyGetFilter",
+      "if": "context.searchByName",
+      "config": {
+        "resource": "persons",
+        "filter": "?criteria={\"names\":[{\"firstName\":\"{{context.firstName}}\", \"lastName\": \"{{context.lastName}}\"}]}",
+        "acceptVersions": [
+          "12"
+        ],
+        "cache": false,
+        "queryByPost": false,
+        "ignoreErrors": false,
+        "apiKey": "ethosApiKey"
+      }
+    },
+    "GET with First name": {
+      "class": "ethosProxyGetFilter",
+      "if": "context.searchByFirstName",
+      "config": {
+        "resource": "persons",
+        "filter": "?criteria={\"names\":[{\"firstName\":\"{{context.firstName}}\"}]}",
+        "acceptVersions": [
+          "12"
+        ],
+        "cache": false,
+        "queryByPost": false,
+        "ignoreErrors": false,
+        "apiKey": "ethosApiKey"
+      }
+    },
+    "GET with last name": {
+      "class": "ethosProxyGetFilter",
+      "if": "context.searchByLastName",
+      "config": {
+        "resource": "persons",
+        "filter": "?criteria={\"names\":[{\"lastName\": \"{{context.lastName}}\"}]}",
+        "acceptVersions": [
+          "12"
+        ],
+        "cache": false,
+        "queryByPost": false,
+        "ignoreErrors": false,
+        "apiKey": "ethosApiKey"
+      }
+    },
+    "GET person with bannerId": {
+      "class": "ethosProxyGetFilter",
+      "if": "context.searchById",
+      "config": {
+        "resource": "persons",
+        "filter": "?criteria={\"credentials\":[{\"type\":\"bannerId\",\"value\":\"{{context.bannerId}}\"}]}",
+        "acceptVersions": [
+          "12"
+        ],
+        "cache": false,
+        "queryByPost": false,
+        "ignoreErrors": false,
+        "apiKey": "ethosApiKey"
+      }
+    },
+    "home  and busn addresses": {
+      "class": "JavaScriptTransform",
+      "config": {
+        "pushUndefined": true,
+        "stopOnError": false,
+        "draft": false,
+        "code": "function transform(message, context) {\r\n\r\n    const person = message.payload[0];\r\n\r\n    context.set(\"person\", person);\r\n    context.set(\"personId\", person.id);\r\n\r\n    const homeAddress =\r\n        person.addresses?.find(\r\n            a => a.type?.addressType === \"home\"\r\n        );\r\n\r\n    const businessAddress =\r\n        person.addresses?.find(\r\n            a => a.type?.addressType === \"business\"\r\n        );\r\n\r\n    context.set(\r\n        \"homeAddressId\",\r\n        homeAddress?.address?.id\r\n    );\r\n\r\n    context.set(\r\n        \"businessAddressId\",\r\n        businessAddress?.address?.id\r\n    );\r\n\r\n    return message;\r\n}\r\n\r\n/*\r\nfunction transform(message, context) {\r\n  \r\n    const person = message.payload[0];\r\n  \r\n    context.set(\"person\", person);\r\n    context.set(\"personId\", person.id); \r\n    \r\n    \r\n  \r\n\r\n    const homeAddress =\r\n        person.addresses?.find(\r\n            a => a.type?.addressType === \"home\"\r\n        );\r\n\r\n    const businessAddress =\r\n        person.addresses?.find(\r\n            a => a.type?.addressType === \"business\"\r\n        );\r\n\r\n    context.set(\r\n        \"homeAddressId\",\r\n        homeAddress?.address?.id\r\n    );\r\n\r\n    context.set(\r\n        \"businessAddressId\",\r\n        businessAddress?.address?.id\r\n    );\r\n\r\n    context.set(\r\n        \"person\",\r\n        person\r\n    );\r\n\r\n    return message;\r\n}\r\n*/\r\n"
+      }
+    },
+    "get emergency contacts": {
+      "class": "ethosProxyGetFilter",
+      "description": "?criteria={\"id\":\"a9aef956-d96f-4b5e-afc0-6b9bb1a89c03\"}",
+      "config": {
+        "resource": "emergency-contacts",
+        "filter": "?criteria={\"id\":\"{{context.personId}}\"} ",
+        "acceptVersions": [
+          "1"
+        ],
+        "cache": false,
+        "queryByPost": false,
+        "ignoreErrors": false,
+        "apiKey": "ethosApiKey"
+      }
+    },
+    "Emegency Contact Transform": {
+      "class": "JavaScriptTransform",
+      "config": {
+        "pushUndefined": true,
+        "stopOnError": false,
+        "draft": false,
+        "code": "function transform(message, context) {\r\n\r\n    const emergencyContacts =\r\n        (message.payload || []).map(ec => ({\r\n            firstName: ec.firstName,\r\n            lastName: ec.lastName,\r\n            phoneArea: ec.phoneArea,\r\n            phoneNumber: ec.phoneNumber,\r\n            reltDescription: ec.reltDescription\r\n        }));\r\n\r\n    context.set(\r\n        \"emergencyContacts\",\r\n        emergencyContacts\r\n    );\r\n\r\n    return message;\r\n}"
+      }
+    },
+    "get home addressId": {
+      "class": "ethosProxyGet",
+      "config": {
+        "resource": "addresses",
+        "acceptVersions": [
+          "11"
+        ],
+        "idFromContext": "$.homeAddressId",
+        "cache": false,
+        "ignoreErrors": false,
+        "apiKey": "ethosApiKey"
+      }
+    },
+    "Home Address Transform": {
+      "class": "JavaScriptTransform",
+      "config": {
+        "pushUndefined": true,
+        "stopOnError": false,
+        "draft": false,
+        "code": "// Home Address Transform\r\nfunction transform(message, context) {\r\n    context.set(\"homeAddress\", message.payload);\r\n    return message;\r\n}"
+      }
+    },
+    "get busnId": {
+      "class": "ethosProxyGet",
+      "config": {
+        "resource": "addresses",
+        "acceptVersions": [
+          "11"
+        ],
+        "idFromContext": "$.businessAddressId",
+        "cache": false,
+        "ignoreErrors": false,
+        "apiKey": "ethosApiKey"
+      }
+    },
+    "Business Address Transform": {
+      "class": "JavaScriptTransform",
+      "config": {
+        "pushUndefined": true,
+        "stopOnError": false,
+        "draft": false,
+        "code": "// Business Address Transform\nfunction transform(message, context) {\n    context.set(\"businessAddress\", message.payload);\n    return message;\n}\n"
+      }
+    },
+    "Final": {
+      "class": "JavaScriptTransform",
+      "config": {
+        "pushUndefined": true,
+        "stopOnError": false,
+        "draft": false,
+        "code": "function transform(message, context) {\r\n\r\n    const person = context.person || message.payload[0];\r\n\r\n    const bannerId = person.credentials?.find(\r\n        c => c.type === \"bannerId\"\r\n    )?.value;\r\n\r\n    const schoolEmail = person.emails?.find(\r\n        e => e.type?.emailType === \"school\"\r\n    )?.address;\r\n\r\n    const businessEmail = person.emails?.find(\r\n        e => e.type?.emailType === \"business\"\r\n    )?.address;\r\n\r\n    const personalEmail = person.emails?.find(\r\n        e => e.type?.emailType === \"personal\"\r\n    )?.address;\r\n\r\n    const mobilePhone = person.phones?.find(\r\n        p => p.type?.phoneType === \"mobile\"\r\n    )?.number;\r\n\r\n    const businessPhone = person.phones?.find(\r\n        p => p.type?.phoneType === \"business\"\r\n    )?.number;\r\n\r\n    const homePhone = person.phones?.find(\r\n        p => p.type?.phoneType === \"home\"\r\n    )?.number;\r\n\r\n    const homeAddress = context.homeAddress;\r\n    const businessAddress = context.businessAddress;\r\n\r\n    const roles = person.roles?.map(\r\n        r => r.role\r\n    ) || [];\r\n\r\n    const emergencyContacts =\r\n        context.emergencyContacts || [];\r\n\r\n    return {\r\n        personId: person.id,\r\n        bannerId: bannerId,\r\n        firstName: person.names?.[0]?.firstName,\r\n        lastName: person.names?.[0]?.lastName,\r\n        fullName: person.names?.[0]?.fullName,\r\n        birthDate: person.dateOfBirth,\r\n        gender: person.gender,\r\n\r\n        schoolEmail: schoolEmail,\r\n        businessEmail: businessEmail,\r\n        personalEmail: personalEmail,\r\n\r\n        mobilePhone: mobilePhone,\r\n        businessPhone: businessPhone,\r\n        homePhone: homePhone,\r\n\r\n        homeAddressLines: homeAddress?.addressLines,\r\n        homeCity: homeAddress?.place?.country?.locality,\r\n        homeState: homeAddress?.place?.country?.region?.title,\r\n        homeZip: homeAddress?.place?.country?.postalCode,\r\n\r\n        businessAddressLines: businessAddress?.addressLines,\r\n        businessCity: businessAddress?.place?.country?.locality,\r\n        businessState: businessAddress?.place?.country?.region?.title,\r\n        businessZip: businessAddress?.place?.country?.postalCode,\r\n\r\n        emergencyContacts: emergencyContacts,\r\n\r\n        roles: roles\r\n    };\r\n}"
+      }
+    }
+  }
+}

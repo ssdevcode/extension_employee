@@ -1,0 +1,24 @@
+{
+    "messages": {
+        "OfficeLocation.contactAdministrator": "Contact Your Administrator",
+        "OfficeLocation.dataError": "There was an error retrieving your balance",
+        "OfficeLocation.notConfigured": "The card is not yet configured or configuration is not available except on Step 2 \"Configuration\"",
+        "OfficeLocation.noContacts": "There are no office location on your account",
+        "OfficeLocation.addContact": "Add Office Location",
+        "OfficeLocation.building": "Building",
+        "OfficeLocation.room": "Room",
+        "OfficeLocation.phone": "Phone",
+        "OfficeLocation.guid": "Guid",
+        "OfficeLocation.cancel": "Cancel",
+        "OfficeLocation.save": "Save",
+        "OfficeLocation.delete": "Delete",
+        "OfficeLocation.editOffice.addTitle": "Office Location",
+        "OfficeLocation.editOffice.editTitle": "Edit Office Location",
+        "OfficeLocation.editOffice.instructions": "Select Building and Room",
+        "OfficeLocation.editOffice.building.placeholder": "Choose Building *",
+        "OfficeLocation.editOffice.room.placeholder": "Choose Room Number *",
+        "OfficeLocation.editOffice.officePhone.placeholder": "Office Phone *",
+        "OfficeLocation.confirmDeleteContact.title": "Confirm Contact Deletion",
+        "OfficeLocation.confirmDeleteContact.instructions": "Please confirm you wish to delete office location {name}"
+    }
+}
