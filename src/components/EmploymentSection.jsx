@@ -18,7 +18,8 @@ function EmploymentSection({ employee }) {
     fontSize: '16px'
   };
 
-  const formatDate = (dateString) => {
+  {/*
+      const formatDate = (dateString) => {
     if (!dateString) {
       return 'N/A';
     }
@@ -27,7 +28,8 @@ function EmploymentSection({ employee }) {
 
     return `${Number(month)}/${Number(day)}/${year}`;
   };
-
+  */}
+  
   const formatCurrency = (amount) => {
     if (
       amount === null ||
@@ -57,15 +59,25 @@ function EmploymentSection({ employee }) {
 
   return (
     <>
+
       <div style={rowStyle}>
         <div style={labelStyle}>
-          Job Description
+          WorkDay ID 
+        </div>
+        <div style={valueStyle}>
+          {employee.workdayId || 'N/A'}
+        </div>
+      </div>
+    
+      <div style={rowStyle}>
+        <div style={labelStyle}>
+          Position 
         </div>
         <div style={valueStyle}>
           {employee.jobDescription || 'N/A'}
         </div>
       </div>
-
+      {/*}
       <div style={rowStyle}>
         <div style={labelStyle}>
           Position
@@ -74,10 +86,11 @@ function EmploymentSection({ employee }) {
           {employee.position || 'N/A'}
         </div>
       </div>
+      */}
 
       <div style={rowStyle}>
         <div style={labelStyle}>
-          Employee Class Code
+          Employee Class 
         </div>
       {/*}
         <div style={valueStyle}>
@@ -95,7 +108,7 @@ function EmploymentSection({ employee }) {
 
       <div style={rowStyle}>
         <div style={labelStyle}>
-          Job Status
+          Employment Status
         </div>
         <div style={valueStyle}>
           {capitalizeFirstLetter(
@@ -103,8 +116,29 @@ function EmploymentSection({ employee }) {
           )}
         </div>
       </div>
-
+      
       <div style={rowStyle}>
+        <div style={labelStyle}>
+          Department
+        </div>
+        <div style={valueStyle}>
+            {employee.departmentTitle
+                ? `${employee.departmentTitle} (${employee.departmentCode || 'N/A'})`
+                : employee.departmentCode || 'N/A'}
+        </div>     
+      </div>
+
+       <div style={rowStyle}>
+        <div style={labelStyle}>
+          Division
+        </div>
+        <div style={valueStyle}>
+          {employee.division || 'N/A'}
+        </div>
+      </div>
+
+    {/*
+          <div style={rowStyle}>
         <div style={labelStyle}>
           Effective Date
         </div>
@@ -114,6 +148,8 @@ function EmploymentSection({ employee }) {
           )}
         </div>
       </div>
+      */}
+
 
       <div style={rowStyle}>
         <div style={labelStyle}>
@@ -135,9 +171,13 @@ EmploymentSection.propTypes = {
     position: PropTypes.string,
     employeeClassCode: PropTypes.string,
     employeeClassLongDesc: PropTypes.string,
+    departmentCode: PropTypes.string,
+    departmentTitle: PropTypes.string,
+    division: PropTypes.string,
     jobStatus: PropTypes.string,
     jobEffectiveOn: PropTypes.string,
-    annualSalary: PropTypes.number
+    annualSalary: PropTypes.number,
+    workdayId: PropTypes.string
   }).isRequired
 };
 

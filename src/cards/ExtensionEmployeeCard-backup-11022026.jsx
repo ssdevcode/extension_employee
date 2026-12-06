@@ -1,0 +1,275 @@
+// 10/29/2026 using a search button to find the employee and then clicking on the employee card to view their details. 
+// The employee card should display the employee's name, position, and contact information.
+
+import React, {
+  useState,
+  useCallback,
+  useRef
+} from 'react';
+
+import PropTypes from 'prop-types';
+
+import {
+  CircularProgress,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Typography,
+  Search,
+  Button
+} from '@ellucian/react-design-system/core';
+
+import {
+  useData,
+  useCardInfo
+} from '@ellucian/experience-extension-utils';
+
+function ExtensionEmployeeCard() {
+  const { authenticatedEthosFetch } = useData();
+  const { cardId } = useCardInfo();
+
+  const [searchValue, setSearchValue] = useState('');
+  const searchRef = useRef('');
+
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [searchPerformed, setSearchPerformed] = useState(false);
+
+  const searchEmployees = useCallback(async () => {
+    if (loading) return;
+
+    const value = searchRef.current.trim();
+
+    console.log('Searching:', value);
+
+    if (!value) {
+      setError('Please enter a search value.');
+      return;
+    }
+
+    setSearchPerformed(true);
+    setResults([]);
+    setError('');
+    setLoading(true);
+
+    try {
+      let params;
+
+      if (/^B\d+$/i.test(value)) {
+        params = new URLSearchParams({
+          bannerId: value.toUpperCase(),
+          cardId
+        });
+      } else {
+        const parts = value.split(/\s+/);
+
+        if (parts.length === 2) {
+          params = new URLSearchParams({
+            firstName: parts[0],
+            lastName: parts[1],
+            cardId
+          });
+        } else if (parts.length === 1) {
+          params = new URLSearchParams({
+            lastName: parts[0],
+            cardId
+          });
+        } else {
+          params = new URLSearchParams({
+            firstName: parts[0],
+            lastName: parts.slice(1).join(' '),
+            cardId
+          });
+        }
+      }
+
+      const response = await authenticatedEthosFetch(
+        `ss-dc-bccc-search-employee-test?${params.toString()}`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      const payload = await response.json();
+
+      console.log(
+        'Employee Search Results:',
+        JSON.stringify(payload, null, 2)
+      );
+
+      const result = payload;
+
+      if (result?.found === false) {
+        setResults([]);
+        setError(
+          result.message || 'No employee found.'
+        );
+        return;
+      }
+
+      if (!result?.personId) {
+        setResults([]);
+        setError('No employee found.');
+        return;
+      }
+
+      setResults([result]);
+    } catch (err) {
+      console.error(
+        'Employee search failed:',
+        err
+      );
+
+      setResults([]);
+      setError('Search failed.');
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    cardId,
+    authenticatedEthosFetch,
+    loading
+  ]);
+
+  return (
+    <div style={{ padding: '16px' }}>
+
+      <style>
+        {`
+          .employee-search button {
+            display: none !important;
+          }
+        `}
+      </style>
+
+      <Search
+        id="employee-search"
+        name="employeeSearch"
+        className="employee-search"
+        placeholder="Search by Banner ID or Name"
+        value={searchValue}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
+        onFocus={() => {
+          console.log('Search box focused');
+        }}
+        onChange={(e) => {
+          const value = e.target.value;
+
+          searchRef.current = value;
+          setSearchValue(value);
+          setError('');
+        }}
+        onSearchInvoked={searchEmployees}
+      />
+
+      <div
+        style={{
+          marginTop: '10px',
+          marginBottom: '10px'
+        }}
+      >
+        <Button
+          onClick={searchEmployees}
+          disabled={
+            loading ||
+            !searchValue.trim()
+          }
+        >
+          Search
+        </Button>
+      </div>
+
+      {loading && (
+        <div style={{ marginTop: '10px' }}>
+          <CircularProgress />
+        </div>
+      )}
+
+      {searchPerformed && error && (
+        <Typography
+          color="error"
+          style={{ marginTop: '10px' }}
+        >
+          {error}
+        </Typography>
+      )}
+
+      {results.length > 0 && (
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell>
+                <strong>Banner ID</strong>
+              </TableCell>
+              <TableCell>
+                <strong>First Name</strong>
+              </TableCell>
+              <TableCell>
+                <strong>Last Name</strong>
+              </TableCell>
+            </TableRow>
+          </TableHead>
+
+          <TableBody>
+            {results.map((person) => (
+              <TableRow
+                key={person.personId}
+                hover
+                onClick={() => {
+                  if (!person?.personId) {
+                    return;
+                  }
+
+                  sessionStorage.setItem(
+                    'selectedEmployee',
+                    JSON.stringify(person)
+                  );
+
+                  const pageLink =
+                    document.querySelector(
+                      'a[href*="EmployeeDetails"]'
+                    );
+
+                  if (pageLink) {
+                    window.location.href =
+                      pageLink.href;
+                  } else {
+                    console.error(
+                      'No page link found'
+                    );
+                  }
+                }}
+              >
+                <TableCell>
+                  {person.bannerId || '-'}
+                </TableCell>
+
+                <TableCell>
+                  {person.firstName || '-'}
+                </TableCell>
+
+                <TableCell>
+                  {person.lastName || '-'}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </div>
+  );
+}
+
+ExtensionEmployeeCard.propTypes = {
+  classes: PropTypes.object
+};
+
+export default ExtensionEmployeeCard;

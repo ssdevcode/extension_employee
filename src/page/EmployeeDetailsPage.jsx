@@ -1,19 +1,34 @@
 import React from 'react';
 
+import {
+  Button
+} from '@ellucian/react-design-system/core';
+
 import EmailSection from '../components/EmailSection';
 import PhoneSection from '../components/PhoneSection';
 import AddressSection from '../components/AddressSection';
 import SectionCard from '../components/SectionCard';
 import EmploymentSection from '../components/EmploymentSection';
 import EmergencyContactSection from '../components/EmergencyContactSection';
+import EducationHistorySection from '../components/EducationHistorySection';
 
 function EmployeeDetailsPage() {
+  // Retrieve the selected employee data from sessionStorage
   const employeeData =
     sessionStorage.getItem('selectedEmployee');
 
+  // Parse the employee data if it exists
   const employee = employeeData
     ? JSON.parse(employeeData)
     : null;
+
+  const handleReturnToSearch = () => {
+    sessionStorage.removeItem(
+      'selectedEmployee'
+    );
+
+    window.history.back();
+  };
 
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
@@ -31,8 +46,14 @@ function EmployeeDetailsPage() {
 
         <p>
           Please return to the Employee Search
-          page and select an employee.
+          page and enter an employee ID or name.
         </p>
+
+        <Button
+          onClick={handleReturnToSearch}
+        >
+          Return to Search
+        </Button>
       </div>
     );
   }
@@ -64,7 +85,7 @@ function EmployeeDetailsPage() {
   const gridStyle = {
     display: 'grid',
     gridTemplateColumns:
-      'repeat(auto-fit, minmax(350px, 1fr))',
+      'repeat(auto-fit, minmax(300px, 1fr))',
     gap: '20px',
     marginBottom: '20px'
   };
@@ -89,7 +110,6 @@ function EmployeeDetailsPage() {
   return (
     <div style={pageStyle}>
       {/* Header */}
-
       <div style={headerStyle}>
         <div>
           <h1
@@ -114,10 +134,15 @@ function EmployeeDetailsPage() {
             Employee Profile
           </p>
         </div>
+
+        <Button
+          onClick={handleReturnToSearch}
+        >
+          ← Return to Search
+        </Button>
       </div>
 
       {/* Top Row */}
-
       <div style={gridStyle}>
         <SectionCard title="General Information">
           <div style={rowStyle}>
@@ -137,13 +162,21 @@ function EmployeeDetailsPage() {
 
             <div style={valueStyle}>
               {employee.roles?.length
-                ? employee.roles.join(', ')
+                ? employee.roles
+                    .map(
+                      role =>
+                        role.charAt(0).toUpperCase() +
+                        role
+                          .slice(1)
+                          .toLowerCase()
+                    )
+                    .join(', ')
                 : 'N/A'}
             </div>
           </div>
         </SectionCard>
 
-        <SectionCard title="Employment">
+        <SectionCard title="Employee Information">
           <EmploymentSection
             employee={employee}
           />
@@ -190,15 +223,26 @@ function EmployeeDetailsPage() {
             </div>
 
             <div style={valueStyle}>
-              {employee.gender ||
-                'N/A'}
+              {employee.gender
+                ? employee.gender
+                    .charAt(0)
+                    .toUpperCase() +
+                  employee.gender
+                    .slice(1)
+                    .toLowerCase()
+                : 'N/A'}
             </div>
           </div>
+        </SectionCard>
+
+        <SectionCard title="Education">
+          <EducationHistorySection
+            employee={employee}
+          />
         </SectionCard>
       </div>
 
       {/* Contact Information */}
-
       <div style={gridStyle}>
         <SectionCard title="Email Addresses">
           <EmailSection
@@ -220,7 +264,6 @@ function EmployeeDetailsPage() {
       </div>
 
       {/* Emergency Contacts */}
-
       <SectionCard title="Emergency Contacts">
         <EmergencyContactSection
           employee={employee}
