@@ -42,10 +42,13 @@ function ExtensionEmployeeCard() {
       return;
     }
 
+    // Trim the search value to remove leading/trailing whitespace
+    // and prevent empty searches4
     const value = searchValue.trim();
 
     console.log('Searching:', value);
-
+    
+    //
     if (!value) {
       setSearchPerformed(true);
       setResults([]);
@@ -77,6 +80,7 @@ function ExtensionEmployeeCard() {
       return;
     }
 
+    // Reset state before performing the search
     setSearchPerformed(true);
     setResults([]);
     setError('');
@@ -113,6 +117,7 @@ function ExtensionEmployeeCard() {
         }
       }
 
+  
       const response = await authenticatedEthosFetch(
         `ss-dc-bccc-search-employee-test?${params.toString()}`,
         {
@@ -123,6 +128,7 @@ function ExtensionEmployeeCard() {
         }
       );
 
+      // Log the raw response for debugging
       const responseText =
         await response.text();
 
@@ -195,8 +201,10 @@ function ExtensionEmployeeCard() {
 
         return;
       }
-
+      
+      // Set the search results
       setResults([payload]);
+
     } catch (err) {
       console.error(
         'Employee search failed:',
@@ -223,11 +231,13 @@ function ExtensionEmployeeCard() {
     loading
   ]);
 
+
   const handleRowClick = (person) => {
     if (!person?.personId) {
       return;
     }
-
+   
+    // Set the selected employee in session storage
     sessionStorage.setItem(
       'selectedEmployee',
       JSON.stringify(person)
@@ -237,6 +247,7 @@ function ExtensionEmployeeCard() {
       document.querySelector(
         'a[href*="EmployeeDetails"]'
       );
+
 
     if (pageLink) {
       window.location.href =
@@ -309,12 +320,14 @@ function ExtensionEmployeeCard() {
         </Button>
       </div>
 
+
       {loading && (
         <div style={{ marginTop: '10px' }}>
           <CircularProgress />
         </div>
       )}
 
+      
       {searchPerformed && error && (
         <Typography
           color="error"
@@ -326,6 +339,7 @@ function ExtensionEmployeeCard() {
         </Typography>
       )}
 
+      
       {results.length > 0 && (
         <Table>
           <TableHead>
