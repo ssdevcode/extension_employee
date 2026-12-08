@@ -36,3 +36,26 @@ ExtensionEmployeeCard.jsx
 
 EmployeeDetailsPage.jsx
    = destination
+
+   for github:
+
+   repositories:  https://github.com/ssdevcode/employees
+   
+git add .
+git commit -m "Describe changes"
+git push
+
+to create: 
+git remote set-url origin https://github.com/ssdevcode/extension_employee.git
+
+
+
+You can also verify what was pushed:
+git log --oneline -5
+
+Or view the changes in the last commit:
+git show --stat
+
+this very your github repository:
+git remote -v
+
