@@ -3,8 +3,7 @@
 
 import React, {
   useState,
-  useCallback,
-  useRef
+  useCallback
 } from 'react';
 
 import PropTypes from 'prop-types';
@@ -31,25 +30,57 @@ function ExtensionEmployeeCard() {
   const { cardId } = useCardInfo();
 
   const [searchValue, setSearchValue] = useState('');
-  const searchRef = useRef('');
-
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [searchPerformed, setSearchPerformed] = useState(false);
 
   const searchEmployees = useCallback(async () => {
-    if (loading) return;
+    sessionStorage.removeItem('selectedEmployee');
 
-    const value = searchRef.current.trim();
+    if (loading) {
+      return;
+    }
+
+    // Trim the search value to remove leading/trailing whitespace
+    // and prevent empty searches4
+    const value = searchValue.trim();
 
     console.log('Searching:', value);
-
+    
+    //
     if (!value) {
+      setSearchPerformed(true);
+      setResults([]);
       setError('Please enter a search value.');
       return;
     }
 
+    // Prevent partial Banner IDs
+    if (
+      /^B/i.test(value) &&
+      !/^B\d+$/i.test(value)
+    ) {
+      setSearchPerformed(true);
+      setResults([]);
+      setError('Please enter a valid Banner ID.');
+      return;
+    }
+
+    // Require at least 2 characters for name searches
+    if (
+      !/^B\d+$/i.test(value) &&
+      value.length < 2
+    ) {
+      setSearchPerformed(true);
+      setResults([]);
+      setError(
+        'Enter at least 2 characters for a name search.'
+      );
+      return;
+    }
+
+    // Reset state before performing the search
     setSearchPerformed(true);
     setResults([]);
     setError('');
@@ -66,15 +97,15 @@ function ExtensionEmployeeCard() {
       } else {
         const parts = value.split(/\s+/);
 
-        if (parts.length === 2) {
+        if (parts.length === 1) {
+          params = new URLSearchParams({
+            lastName: parts[0],
+            cardId
+          });
+        } else if (parts.length === 2) {
           params = new URLSearchParams({
             firstName: parts[0],
             lastName: parts[1],
-            cardId
-          });
-        } else if (parts.length === 1) {
-          params = new URLSearchParams({
-            lastName: parts[0],
             cardId
           });
         } else {
@@ -86,6 +117,7 @@ function ExtensionEmployeeCard() {
         }
       }
 
+  
       const response = await authenticatedEthosFetch(
         `ss-dc-bccc-search-employee-test?${params.toString()}`,
         {
@@ -96,53 +128,143 @@ function ExtensionEmployeeCard() {
         }
       );
 
-      const payload = await response.json();
+      // Log the raw response for debugging
+      const responseText =
+        await response.text();
+
+      console.log(
+        'Raw Response:',
+        responseText
+      );
+
+      if (
+        responseText.includes(
+          'Request timed out'
+        )
+      ) {
+        throw new Error(
+          'The employee search request timed out. Please try again.'
+        );
+      }
+
+      let payload;
+
+      try {
+        payload = JSON.parse(
+          responseText
+        );
+      } catch {
+        throw new Error(
+          'The API returned an invalid response.'
+        );
+      }
 
       console.log(
         'Employee Search Results:',
-        JSON.stringify(payload, null, 2)
+        JSON.stringify(
+          payload,
+          null,
+          2
+        )
       );
 
-      const result = payload;
+      if (!response.ok) {
+        throw new Error(
+          payload?.message ||
+            'Search request failed.'
+        );
+      }
 
-      if (result?.found === false) {
+      if (payload?.found === false) {
+        sessionStorage.removeItem(
+          'selectedEmployee'
+        );
+
         setResults([]);
         setError(
-          result.message || 'No employee found.'
+          payload.message ||
+            'No employee found.'
         );
+
         return;
       }
 
-      if (!result?.personId) {
+      if (!payload?.personId) {
+        sessionStorage.removeItem(
+          'selectedEmployee'
+        );
+
         setResults([]);
-        setError('No employee found.');
+        setError(
+          'No employee found.'
+        );
+
         return;
       }
+      
+      // Set the search results
+      setResults([payload]);
 
-      setResults([result]);
     } catch (err) {
       console.error(
         'Employee search failed:',
         err
       );
 
+      sessionStorage.removeItem(
+        'selectedEmployee'
+      );
+
       setResults([]);
-      setError('Search failed.');
+
+      setError(
+        err?.message ||
+          'Search failed.'
+      );
     } finally {
       setLoading(false);
     }
   }, [
+    searchValue,
     cardId,
     authenticatedEthosFetch,
     loading
   ]);
 
+
+  const handleRowClick = (person) => {
+    if (!person?.personId) {
+      return;
+    }
+   
+    // Set the selected employee in session storage
+    sessionStorage.setItem(
+      'selectedEmployee',
+      JSON.stringify(person)
+    );
+
+    const pageLink =
+      document.querySelector(
+        'a[href*="EmployeeDetails"]'
+      );
+
+
+    if (pageLink) {
+      window.location.href =
+        pageLink.href;
+    } else {
+      console.error(
+        'EmployeeDetails page link not found.'
+      );
+    }
+  };
+
   return (
     <div style={{ padding: '16px' }}>
-
       <style>
         {`
-          .employee-search button {
+          .employee-search button,
+          .employee-search svg {
             display: none !important;
           }
         `}
@@ -157,27 +279,38 @@ function ExtensionEmployeeCard() {
         onClick={(e) => {
           e.stopPropagation();
         }}
-        onFocus={() => {
-          console.log('Search box focused');
+        onFocus={(e) => {
+          e.stopPropagation();
         }}
         onChange={(e) => {
-          const value = e.target.value;
-
-          searchRef.current = value;
-          setSearchValue(value);
+          setSearchValue(
+            e.target.value
+          );
           setError('');
         }}
-        onSearchInvoked={searchEmployees}
+        onSearchInvoked={
+          searchEmployees
+        }
       />
 
       <div
         style={{
-          marginTop: '10px',
-          marginBottom: '10px'
+          marginTop: '12px',
+          marginBottom: '12px'
         }}
       >
         <Button
-          onClick={searchEmployees}
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            console.log(
+              'Search button clicked'
+            );
+
+            searchEmployees();
+          }}
           disabled={
             loading ||
             !searchValue.trim()
@@ -187,21 +320,26 @@ function ExtensionEmployeeCard() {
         </Button>
       </div>
 
+
       {loading && (
         <div style={{ marginTop: '10px' }}>
           <CircularProgress />
         </div>
       )}
 
+      
       {searchPerformed && error && (
         <Typography
           color="error"
-          style={{ marginTop: '10px' }}
+          style={{
+            marginTop: '10px'
+          }}
         >
           {error}
         </Typography>
       )}
 
+      
       {results.length > 0 && (
         <Table>
           <TableHead>
@@ -209,9 +347,11 @@ function ExtensionEmployeeCard() {
               <TableCell>
                 <strong>Banner ID</strong>
               </TableCell>
+
               <TableCell>
                 <strong>First Name</strong>
               </TableCell>
+
               <TableCell>
                 <strong>Last Name</strong>
               </TableCell>
@@ -223,30 +363,12 @@ function ExtensionEmployeeCard() {
               <TableRow
                 key={person.personId}
                 hover
-                onClick={() => {
-                  if (!person?.personId) {
-                    return;
-                  }
-
-                  sessionStorage.setItem(
-                    'selectedEmployee',
-                    JSON.stringify(person)
-                  );
-
-                  const pageLink =
-                    document.querySelector(
-                      'a[href*="EmployeeDetails"]'
-                    );
-
-                  if (pageLink) {
-                    window.location.href =
-                      pageLink.href;
-                  } else {
-                    console.error(
-                      'No page link found'
-                    );
-                  }
+                style={{
+                  cursor: 'pointer'
                 }}
+                onClick={() =>
+                  handleRowClick(person)
+                }
               >
                 <TableCell>
                   {person.bannerId || '-'}

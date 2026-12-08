@@ -243,6 +243,23 @@ function ExtensionEmployeeCard() {
       JSON.stringify(person)
     );
 
+    const currentUrl = new URL(window.location.href);
+
+    currentUrl.pathname =
+    `${currentUrl.pathname.replace(/\/$/, '')}/EmployeeDetails`;
+
+    window.location.assign(currentUrl.toString());
+    
+    /*
+     const detailsUrl =
+        `${window.location.origin}/bccctest470/page/001G000000iHn61IAC/BCCC%20Developer%20Team%20SSewell/ExtensionEmployee/ExtensionEmployeeCard/`;
+
+    console.log('Navigating to:', detailsUrl);
+
+    window.location.assign(detailsUrl);
+    */
+    
+    /*
     const pageLink =
       document.querySelector(
         'a[href*="EmployeeDetails"]'
@@ -257,6 +274,8 @@ function ExtensionEmployeeCard() {
         'EmployeeDetails page link not found.'
       );
     }
+    */
+
   };
 
   return (
